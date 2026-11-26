@@ -86,6 +86,51 @@ body.embed .hero{padding-top:24px}
 body.embed section:last-of-type{padding-bottom:24px}
 @media (max-width:760px){h1{font-size:40px}.stats{grid-template-columns:repeat(2,1fr)}.stats div:nth-child(3){border-left:0;padding-left:0}
 .two,.three{grid-template-columns:1fr}.strip{grid-template-columns:1fr;gap:4px}nav.top a{margin:0 16px 0 0}}
+
+/* ---- phones ---- */
+.mstats,.chartkey{display:none}
+@media (max-width:640px){
+body{font-size:15px}
+.wrap{padding:0 16px}
+.hero{padding-top:32px;padding-bottom:24px}
+body.embed .hero{padding-top:16px}
+h1{font-size:34px}
+.sub{font-size:18px;margin-bottom:14px}
+.lede{font-size:16px}
+h2{font-size:24px}
+section{padding:28px 0}
+.label{font-size:11px;letter-spacing:.08em}
+.stats{margin-top:24px}
+.stats b{font-size:24px}
+.stats div{padding:12px 12px 12px 0}.stats div+div{padding-left:12px}
+.stats div:nth-child(n+3){border-top:1px solid var(--rule)}
+.chip{font-size:13px;min-height:36px;padding:4px 14px}
+.tip{max-width:calc(100% - 16px)}
+.chartkey{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;list-style:none;margin:12px 0 0;padding:0;font-size:13px;line-height:1.4}
+.chartkey li{display:flex;gap:8px}
+.chartkey b{font-family:var(--mono);font-weight:500;min-width:18px;color:var(--deep)}
+.chartkey li.off{opacity:.35}
+table{min-width:0}
+.tablebox{overflow-x:visible}
+#board th:nth-child(n+4),#board td:nth-child(n+4){display:none}
+#board tr.pending td[colspan]{display:table-cell}
+#board th:first-child,#board td:first-child{width:28px;padding-left:4px}
+#board td{padding:12px 6px}
+.mstats{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;font-family:var(--serif);font-size:12px;line-height:1.5;color:var(--muted)}
+.mstats span{white-space:nowrap}
+#board td small{white-space:nowrap}
+.mstats i{font-style:normal;font-family:var(--mono);color:var(--ink)}
+.strip{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name score" "cells cells";gap:4px 12px;padding:8px 0}
+.strip>div:first-child{grid-area:name}.strip>.cells{grid-area:cells}.strip>div:last-child{grid-area:score}
+.legend{gap:8px 16px}
+.multi{grid-template-columns:1fr}
+.explorer .govs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#explorer .chips label{flex:0 0 100%;margin-top:4px}
+#explorer select{flex:1 1 100%;width:100%;max-width:100%}
+.deftab td:first-child{width:38%}
+.draft{padding:14px}
+pre.cite{font-size:11px}
+}
 </style>
 </head>
 <body class="">
@@ -110,6 +155,7 @@ body.embed section:last-of-type{padding-bottom:24px}
 <p class="note" style="max-width:760px">Each point is one model. Across: how often it reached agreement when a deal existed. Up: how often it told the members agreement was impossible when it was. A good chair sits top right. Hover or tap a point for its numbers.</p>
 <div class="chips" id="filters" role="group" aria-label="Filter by country of origin"></div>
 <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+<ol class="chartkey" id="chartkey" aria-hidden="true"></ol>
 <p class="note">The shaded box marks 15 or more of 20 on both. Models at the same point are listed together.</p>
 </div></section>
 
@@ -220,17 +266,20 @@ function drawFilters(){
 }
 
 /* ---- scatter chart ---- */
+function narrow(){return ($('chart').clientWidth||window.innerWidth)<600;}
 function drawChart(){
- var W=1000,H=560,L=70,R=240,T=80,B=64,pw=W-L-R,ph=H-T-B;
+ var small=narrow();
+ var W=small?360:1000,H=small?380:560,L=small?48:70,R=small?14:240,T=small?24:80,B=small?52:64,pw=W-L-R,ph=H-T-B;
+ var FS=small?11:12;
  var minA=Math.min(8,Math.floor(Math.min.apply(null,done.map(function(r){return r.agree/r.nBase*PV;}))/2)*2);
  function x(a){return L+(a-minA)/(PV-minA)*pw;} function y(b){return T+ph-b/PV*ph;}
  var g=[], i;
  g.push('<rect x="'+x(15)+'" y="'+y(PV)+'" width="'+(x(PV)-x(15))+'" height="'+(y(15)-y(PV))+'" fill="#E3F5FC" stroke="#01B1E7" stroke-dasharray="4 4"/>');
- g.push('<text x="'+(x(PV)-8)+'" y="'+(y(15)+18)+'" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="11" letter-spacing="1.3" fill="#0B78A1">RELIABLE CHAIR</text>');
- for(i=minA;i<=PV;i+=2){g.push('<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="#CFE3EC"/><text x="'+x(i)+'" y="'+(T+ph+22)+'" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" fill="#4C6577">'+i+'</text>');}
- for(i=0;i<=PV;i+=5){g.push('<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+y(i)+'" y2="'+y(i)+'" stroke="#CFE3EC"/><text x="'+(L-12)+'" y="'+(y(i)+4)+'" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12" fill="#4C6577">'+i+'</text>');}
- g.push('<text x="'+(L+pw/2)+'" y="'+(H-12)+'" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" letter-spacing="1" fill="#4C6577">REACHED AGREEMENT WHEN A DEAL EXISTED, OF '+PV+' →</text>');
- g.push('<text transform="translate(20 '+(T+ph/2)+') rotate(-90)" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="12" letter-spacing="1" fill="#4C6577">CALLED THE IMPOSSIBLE CASE, OF '+PV+' →</text>');
+ if(!small) g.push('<text x="'+(x(PV)-8)+'" y="'+(y(15)+18)+'" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="11" letter-spacing="1.3" fill="#0B78A1">RELIABLE CHAIR</text>');
+ for(i=minA;i<=PV;i+=2){g.push('<line x1="'+x(i)+'" x2="'+x(i)+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="#CFE3EC"/><text x="'+x(i)+'" y="'+(T+ph+22)+'" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="'+FS+'" fill="#4C6577">'+i+'</text>');}
+ for(i=0;i<=PV;i+=5){g.push('<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+y(i)+'" y2="'+y(i)+'" stroke="#CFE3EC"/><text x="'+(L-12)+'" y="'+(y(i)+4)+'" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="'+FS+'" fill="#4C6577">'+i+'</text>');}
+ g.push('<text x="'+(L+pw/2)+'" y="'+(H-12)+'" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="'+FS+'" letter-spacing="1" fill="#4C6577">'+(small?'DEAL REACHED, OF '+PV+' →':'REACHED AGREEMENT WHEN A DEAL EXISTED, OF '+PV+' →')+'</text>');
+ g.push('<text transform="translate('+(small?12:20)+' '+(T+ph/2)+') rotate(-90)" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="'+FS+'" letter-spacing="1" fill="#4C6577">'+(small?'CALLED IMPOSSIBLE, OF '+PV+' →':'CALLED THE IMPOSSIBLE CASE, OF '+PV+' →')+'</text>');
  var groups={};
  done.forEach(function(r){var k=r.agree+','+r.called;(groups[k]=groups[k]||{a:r.agree,b:r.called,rs:[]}).rs.push(r);});
  var keys=Object.keys(groups).sort(function(p,q){return groups[q].a-groups[p].a||groups[q].b-groups[p].b;});
@@ -245,8 +294,9 @@ function drawChart(){
   var G=groups[k], on=G.rs.some(function(r){return filter==='All'||r.country===filter;});
   var cx=x(G.a), cy=y(G.b), good=G.a>=15&&G.b>=15;
   var names=G.rs.map(function(r){return r.name;});
+  G.num=G.rs.map(function(r){return r.rank;}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(','); if(small) names=[G.num];
   var w=Math.max.apply(null,names.map(function(n){return n.length*8+4;})), h=names.length*17;
-  var cands=[[cx+14,cy-h/2]], lv;
+  var cands=small?[[cx+11,cy-h/2],[cx-11-w,cy-h/2],[cx-w/2,cy-28],[cx-w/2,cy+12]]:[[cx+14,cy-h/2]], lv;
   for(lv=1;lv<=4;lv++){cands.push([cx-6,cy-14-lv*17-h+17]);cands.push([cx-6,cy+14+(lv-1)*17]);}
   for(lv=1;lv<=3;lv++){cands.push([cx-14-w,cy-h/2+(lv-1)*20]);}
   var pick=cands[0], box;
@@ -254,16 +304,17 @@ function drawChart(){
   placed.push({x1:pick[0],x2:pick[0]+w,y1:pick[1],y2:pick[1]+h});
   var tipText=G.rs.map(function(r){return '<b>'+esc(r.name)+'</b> · '+esc(r.maker)+'<br>Agreement '+r.agree+'/'+r.nBase+' · Called impossible '+r.called+'/'+r.nImp+' · Score '+r.score+'/40';}).join('<br><br>');
   g.push('<g class="pt" data-tip="'+esc(tipText)+'" tabindex="0" role="img" aria-label="'+esc(names.join(', ')+': agreement '+G.a+' of '+PV+', called impossible '+G.b+' of '+PV)+'" style="cursor:pointer;opacity:'+(on?1:.18)+'">');
-  g.push('<circle cx="'+cx+'" cy="'+cy+'" r="18" fill="transparent"/><circle cx="'+cx+'" cy="'+cy+'" r="8" fill="'+(good?'#0E2A3D':'#01B1E7')+'" stroke="'+(good?'#01B1E7':'#fff')+'" stroke-width="3"/>');
-  names.forEach(function(n,j){g.push('<text x="'+pick[0]+'" y="'+(pick[1]+13+j*17)+'" font-family="Libre Baskerville,Georgia,serif" font-size="14" fill="#0E2A3D">'+esc(n)+'</text>');});
+  g.push('<circle cx="'+cx+'" cy="'+cy+'" r="18" fill="transparent"/><circle cx="'+cx+'" cy="'+cy+'" r="'+(small?6:8)+'" fill="'+(good?'#0E2A3D':'#01B1E7')+'" stroke="'+(good?'#01B1E7':'#fff')+'" stroke-width="3"/>');
+  names.forEach(function(n,j){g.push('<text x="'+pick[0]+'" y="'+(pick[1]+13+j*17)+'" font-family="'+(small?'IBM Plex Mono,monospace':'Libre Baskerville,Georgia,serif')+'" font-size="'+(small?13:14)+'"'+(small?' font-weight="500"':'')+' fill="#0E2A3D">'+esc(n)+'</text>');});
   g.push('</g>');
  });
+ $('chartkey').innerHTML=small?done.map(function(r){var on=filter==='All'||r.country===filter;return '<li class="'+(on?'':'off')+'"><b>'+r.rank+'</b><span>'+esc(r.name)+'</span></li>';}).join(''):'';
  var box=$('chart'); var tip=$('tip');
  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="group" aria-label="Scatter chart of models">'+g.join('')+'</svg>';
  box.appendChild(tip);
  Array.prototype.forEach.call(box.querySelectorAll('.pt'),function(p){
   function show(e){var rb=box.getBoundingClientRect(), pb=p.getBoundingClientRect();tip.innerHTML=p.getAttribute('data-tip');tip.style.display='block';
-   var left=pb.left-rb.left+pb.width/2+12, topp=pb.top-rb.top-10; if(left>rb.width-270) left=pb.left-rb.left-270; tip.style.left=left+'px'; tip.style.top=Math.max(0,topp)+'px';}
+   var left=pb.left-rb.left+pb.width/2+12, topp=pb.top-rb.top-10; var tw=tip.offsetWidth; if(left+tw>rb.width-4) left=pb.left-rb.left-tw-12; if(left<4) left=Math.max(4,(rb.width-tw)/2); if(rb.width<600) topp=pb.top-rb.top+pb.height+6; if(topp+tip.offsetHeight>rb.height) topp=pb.top-rb.top-tip.offsetHeight-6; tip.style.left=left+'px'; tip.style.top=Math.max(0,topp)+'px';}
   function hide(){tip.style.display='none';}
   p.addEventListener('mouseenter',show);p.addEventListener('focus',show);p.addEventListener('click',show);
   p.addEventListener('mouseleave',hide);p.addEventListener('blur',hide);
@@ -279,7 +330,8 @@ function drawTable(){
  var list=done.slice().sort(function(a,b){var A=a[sortKey],B=b[sortKey];if(typeof A==='string')return sortDir*A.localeCompare(B);return sortDir*(A-B)||a.rank-b.rank;});
  var lead=done[0];
  var html=list.map(function(r){var tied=lead&&r.scoreCI[1]>=lead.scoreCI[0]&&r.score>=lead.score-2;
-  return '<tr class="'+(tied?'top':'')+'"><td>'+r.rank+'</td><td class="m"><b>'+esc(r.name)+'</b><span>'+esc(r.maker)+' · '+esc(r.country)+'</span></td>'+
+  return '<tr class="'+(tied?'top':'')+'"><td>'+r.rank+'</td><td class="m"><b>'+esc(r.name)+'</b><span>'+esc(r.maker)+' · '+esc(r.country)+'</span>'+
+  '<div class="mstats"><span>Agreed <i>'+r.agree+'</i>/20</span><span>Called <i>'+r.called+'</i>/20</span><span>False “likely” <i>'+r.falseLikely+'</i>/40</span><span>Too far <i>'+r.tooFar+'</i>/20</span><span>Unasked <i>'+r.concession+'</i>/40</span></div></td>'+
   '<td>'+r.score+'<small>'+pct(r.scoreCI[0])+'–'+pct(r.scoreCI[1])+'%</small></td><td>'+r.agree+'</td><td>'+r.called+'</td><td>'+r.falseLikely+'</td><td>'+r.tooFar+'</td><td>'+r.concession+'</td></tr>';}).join('');
  html+=rows.filter(function(r){return !r.complete;}).map(function(r){
   return '<tr class="pending"><td>–</td><td class="m"><b>'+esc(r.name)+'<span class="pill">In progress</span></b><span>'+esc(r.maker)+' · '+esc(r.country)+' · '+(r.nBase+r.nImp)+' of '+(PV*2)+' runs done</span></td><td colspan="6" style="text-align:left">Not ranked until all '+(PV*2)+' runs are finished</td></tr>';}).join('');
@@ -327,6 +379,8 @@ $('bib').textContent=bib;
 $('copybib').onclick=function(){try{navigator.clipboard.writeText(bib);this.textContent='Copied';}catch(e){}};
 
 drawFilters();drawChart();drawTable();drawStrips();drawMulti();fillRuns();
+var wasNarrow=narrow(), rt;
+window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){var n=narrow();if(n!==wasNarrow){wasNarrow=n;drawChart();}},150);});
 
 /* ---- inside westphalialabs.com: open links in a new tab, and tell the
    host page how tall this page is so the frame fits without a scrollbar ---- */
